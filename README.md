@@ -38,7 +38,7 @@ ABLE binds autonomous execution to consumable authority and priced accountabilit
 ## Components
 
 ### AuthorityUnit (AU)  
-A validated unit encoding scope, delegation chain, and price. Once execution starts, the exact AU commitment cannot be reused by another gate in the same process, including after an executor error or panic. Exhaustion and evidence share one process-wide state. Hosts that require exhaustion across restarts must persist consumed commitments and evidence outside this in-memory library.
+A validated unit encoding scope, delegation chain, and price. Once execution starts, the exact AU commitment cannot be reused by another gate in the same process, including after an executor error or panic. Exhaustion and evidence share one process-wide state. Hosts that require exhaustion across restarts must persist consumed commitments and evidence outside this in-memory library. Served as a layer, each AU carries the epoch of the layer instance it is issued for, inside its commitment; a restarted layer has a new random epoch and refuses every AU of an earlier one, spent or not.
 
 ### ExecutionGate (EG)  
 The interception point for integrated autonomous actions. Invariant checks, caller-supplied validation, scope checks, authority reservation, and a `started` trace occur before the executor is invoked. Arbitrary external callback effects cannot be rolled back atomically; integrations needing exactly-once effects must use transactional or idempotent executors.

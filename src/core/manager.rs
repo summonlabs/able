@@ -16,6 +16,8 @@ pub enum ManagerError {
 pub struct AuthorityManager {
     authorities: Arc<RwLock<HashMap<String, AuthorityUnit>>>,
     max_age_seconds: i64,
+    /// The only epoch this manager issues and validates units for.
+    epoch: String,
 }
 
 impl Default for AuthorityManager {
@@ -29,6 +31,7 @@ impl AuthorityManager {
         AuthorityManager {
             authorities: Arc::new(RwLock::new(HashMap::new())),
             max_age_seconds: 3600,
+            epoch: String::new(),
         }
     }
 
@@ -36,12 +39,30 @@ impl AuthorityManager {
         AuthorityManager {
             authorities: Arc::new(RwLock::new(HashMap::new())),
             max_age_seconds,
+            epoch: String::new(),
+        }
+    }
+
+    /// A manager for one layer instance. It issues and validates only units
+    /// bound to `epoch`, so every unit of an earlier instance is refused,
+    /// spent or not.
+    pub fn in_epoch(epoch: String) -> Self {
+        AuthorityManager {
+            authorities: Arc::new(RwLock::new(HashMap::new())),
+            max_age_seconds: 3600,
+            epoch,
         }
     }
 
     pub fn issue_authority(&self, au: AuthorityUnit) -> Result<(), ManagerError> {
         au.validate_invariants()
             .map_err(|err| ManagerError::InvalidAuthority(err.to_string()))?;
+        if au.epoch != self.epoch {
+            return Err(ManagerError::InvalidAuthority(
+                "authority is bound to another epoch; units of an earlier layer instance are void"
+                    .to_string(),
+            ));
+        }
         let mut guard = self
             .authorities
             .write()
@@ -143,6 +164,7 @@ impl AuthorityManager {
         let is_valid = match guard.get(&au.id) {
             Some(stored_au)
                 if stored_au == au
+                    && au.epoch == self.epoch
                     && au.validate_invariants().is_ok()
                     && stored_au.validate_invariants().is_ok()
                     && stored_au.hash() == au.hash() =>

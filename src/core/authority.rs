@@ -35,6 +35,10 @@ pub struct AuthorityUnit {
     pub price: i64,
     pub timestamp: f64,
     pub prev_hash: Option<String>,
+    /// The epoch of the layer instance the unit is issued for. It is part of
+    /// the unit's hash, so a unit cannot be moved to another epoch. Empty
+    /// for a unit made outside a layer process.
+    pub epoch: String,
 }
 
 impl AuthorityUnit {
@@ -53,6 +57,7 @@ impl AuthorityUnit {
             price,
             timestamp,
             prev_hash,
+            epoch: String::new(),
         };
         au.validate_invariants()?;
         Ok(au)
@@ -132,6 +137,7 @@ impl AuthorityUnit {
             }
             None => update_part(&mut hasher, "prev_hash_present", "false"),
         }
+        update_part(&mut hasher, "epoch", &self.epoch);
         let result = hasher.finalize();
         format!("{:x}", result)
     }

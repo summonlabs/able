@@ -10,6 +10,10 @@ pub use core::gate::{ExecutionGate, ExecutionGateError};
 pub use core::manager::{AuthorityManager, ManagerError};
 pub use core::trace::{DecisionTrace, LiabilityRecord};
 
+mod agios_wire;
+pub mod interface;
+mod wire_impls;
+
 #[cfg(test)]
 mod tests {
     use crate::*;
@@ -481,6 +485,7 @@ mod tests {
             price: 10,
             timestamp: 1640995200.0,
             prev_hash: None,
+            epoch: String::new(),
         };
 
         assert!(matches!(
@@ -499,6 +504,7 @@ mod tests {
             price: -1,
             timestamp: f64::NAN,
             prev_hash: None,
+            epoch: String::new(),
         };
 
         let result = gate.execute_with_authority(
